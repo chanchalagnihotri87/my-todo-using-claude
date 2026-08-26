@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using MyTodo.Application.DTOs;
 using MyTodo.Application.Extensions;
+using MyTodo.Application.Mappers;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Application.Services.Interfaces;
 using MyTodo.Domain.Entities;
@@ -21,13 +22,13 @@ namespace MyTodo.Application.Services
         public async Task<List<LifeAreaDto>> GetAllAsync()
         {
             var lifeAreas = await _lifeAreaRepository.GetAllAsync();
-            return lifeAreas.Select(MapToDto).ToList();
+            return lifeAreas.Select(x => x.ToDto()).ToList();
         }
 
         public async Task<LifeAreaDto?> GetByIdAsync(int id)
         {
             var lifeArea = await _lifeAreaRepository.GetByIdAsync(id);
-            return lifeArea == null ? null : MapToDto(lifeArea);
+            return lifeArea == null ? null : lifeArea.ToDto();
         }
 
         public async Task<LifeAreaDto> CreateAsync(CreateLifeAreaDto createLifeAreaDto)
@@ -43,7 +44,7 @@ namespace MyTodo.Application.Services
 
             _logger.LogInformation("LifeArea {LifeAreaId} created", lifeArea.Id);
 
-            return MapToDto(lifeArea);
+            return lifeArea.ToDto();
         }
 
         public async Task<LifeAreaDto?> UpdateAsync(UpdateLifeAreaDto updateLifeAreaDto)
@@ -60,7 +61,7 @@ namespace MyTodo.Application.Services
 
             await _lifeAreaRepository.UpdateAsync(lifeArea);
 
-            return MapToDto(lifeArea);
+            return lifeArea.ToDto();
         }
 
         public async Task<bool> DeleteAsync(int id)
@@ -76,18 +77,6 @@ namespace MyTodo.Application.Services
             _logger.LogInformation("LifeArea {LifeAreaId} deleted", id);
 
             return true;
-        }
-
-        private static LifeAreaDto MapToDto(LifeArea lifeArea)
-        {
-            return new LifeAreaDto
-            {
-                Id = lifeArea.Id,
-                Name = lifeArea.Name,
-                Description = lifeArea.Description,
-                CreatedAt = lifeArea.CreatedAt,
-                UpdatedAt = lifeArea.UpdatedAt
-            };
         }
     }
 }

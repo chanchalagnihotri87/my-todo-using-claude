@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using MyTodo.Application.DTOs;
 using MyTodo.Application.Extensions;
+using MyTodo.Application.Mappers;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Application.Services.Interfaces;
 using MyTodo.Domain.Entities;
@@ -22,13 +23,13 @@ namespace MyTodo.Application.Services
         public async Task<List<ProblemDto>> GetByLifeAreaIdAsync(int lifeAreaId)
         {
             var problems = await _problemRepository.GetByLifeAreaIdAsync(lifeAreaId);
-            return problems.Select(MapToDto).ToList();
+            return problems.Select(x => x.ToDto()).ToList();
         }
 
         public async Task<ProblemDto?> GetByIdAsync(int id)
         {
             var problem = await _problemRepository.GetByIdAsync(id);
-            return problem == null ? null : MapToDto(problem);
+            return problem == null ? null : problem.ToDto();
         }
 
         public async Task<ProblemDto> CreateAsync(CreateProblemDto createProblemDto)
@@ -45,7 +46,7 @@ namespace MyTodo.Application.Services
 
             _logger.LogInformation("Problem {ProblemId} created for life area {LifeAreaId}", problem.Id, problem.LifeAreaId);
 
-            return MapToDto(problem);
+            return problem.ToDto();
         }
 
         public async Task<ProblemDto?> UpdateAsync(UpdateProblemDto updateProblemDto)
@@ -65,7 +66,7 @@ namespace MyTodo.Application.Services
 
             await _problemRepository.UpdateAsync(problem);
 
-            return MapToDto(problem);
+            return problem.ToDto();
         }
 
         public async Task<ProblemDto?> UpdateStatusAsync(int id, ProblemStatus status)
@@ -83,7 +84,7 @@ namespace MyTodo.Application.Services
 
             await _problemRepository.UpdateAsync(problem);
 
-            return MapToDto(problem);
+            return problem.ToDto();
         }
 
         public async Task<ProblemDto?> ToggleUrgentAsync(int id)
@@ -99,7 +100,7 @@ namespace MyTodo.Application.Services
 
             await _problemRepository.UpdateAsync(problem);
 
-            return MapToDto(problem);
+            return problem.ToDto();
         }
 
         public async Task<ProblemDto?> ToggleImportantAsync(int id)
@@ -115,7 +116,7 @@ namespace MyTodo.Application.Services
 
             await _problemRepository.UpdateAsync(problem);
 
-            return MapToDto(problem);
+            return problem.ToDto();
         }
 
         public async Task<bool> DeleteAsync(int id)
@@ -131,22 +132,6 @@ namespace MyTodo.Application.Services
             _logger.LogInformation("Problem {ProblemId} deleted", id);
 
             return true;
-        }
-
-        private static ProblemDto MapToDto(Problem problem)
-        {
-            return new ProblemDto
-            {
-                Id = problem.Id,
-                Name = problem.Name,
-                Description = problem.Description,
-                Status = problem.Status,
-                IsUrgent = problem.IsUrgent,
-                IsImportant = problem.IsImportant,
-                CreatedAt = problem.CreatedAt,
-                UpdatedAt = problem.UpdatedAt,
-                LifeAreaId = problem.LifeAreaId
-            };
         }
     }
 }

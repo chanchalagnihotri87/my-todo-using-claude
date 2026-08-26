@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using MyTodo.Application.DTOs;
 using MyTodo.Application.Extensions;
+using MyTodo.Application.Mappers;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Application.Services.Interfaces;
 using MyTodo.Domain.Entities;
@@ -21,7 +22,7 @@ namespace MyTodo.Application.Services
         public async Task<List<SprintDto>> GetAllAsync()
         {
             var sprints = await _sprintRepository.GetAllAsync();
-            return sprints.Select(MapToDto).ToList();
+            return sprints.Select(x => x.ToDto()).ToList();
         }
 
         public async Task<SprintDto> CreateAsync(CreateSprintDto createSprintDto)
@@ -39,19 +40,19 @@ namespace MyTodo.Application.Services
 
             _logger.LogInformation("Sprint {SprintId} created", sprint.Id);
 
-            return MapToDto(sprint);
+            return sprint.ToDto();
         }
 
         public async Task<SprintDto?> GetByIdAsync(int id)
         {
             var sprint = await _sprintRepository.GetByIdAsync(id);
-            return sprint == null ? null : MapToDto(sprint);
+            return sprint == null ? null : sprint.ToDto();
         }
 
         public async Task<SprintDto?> GetCurrentAsync()
         {
             var sprint = await _sprintRepository.GetCurrentAsync(DateTime.UtcNow.Date);
-            return sprint == null ? null : MapToDto(sprint);
+            return sprint == null ? null : sprint.ToDto();
         }
 
         public async Task<SprintDto?> UpdateAsync(UpdateSprintDto updateSprintDto)
@@ -69,7 +70,7 @@ namespace MyTodo.Application.Services
             sprint.UpdatedAt = DateTime.UtcNow;
             await _sprintRepository.UpdateAsync(sprint);
 
-            return MapToDto(sprint);
+            return sprint.ToDto();
         }
 
         public async Task<bool> DeleteAsync(int id)
@@ -85,20 +86,6 @@ namespace MyTodo.Application.Services
             _logger.LogInformation("Sprint {SprintId} deleted", id);
 
             return true;
-        }
-
-        private static SprintDto MapToDto(Sprint sprint)
-        {
-            return new SprintDto
-            {
-                Id = sprint.Id,
-                Name = sprint.Name,
-                Description = sprint.Description,
-                StartDate = sprint.StartDate,
-                EndDate = sprint.EndDate,
-                CreatedAt = sprint.CreatedAt,
-                UpdatedAt = sprint.UpdatedAt
-            };
         }
     }
 }

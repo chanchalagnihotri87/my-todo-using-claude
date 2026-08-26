@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using MyTodo.Application.DTOs;
 using MyTodo.Application.Extensions;
+using MyTodo.Application.Mappers;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Application.Services.Common;
 using MyTodo.Application.Services.Interfaces;
@@ -23,7 +24,7 @@ namespace MyTodo.Application.Services
         public async Task<List<ExperimentDto>> GetBySolutionIdAsync(int solutionId)
         {
             var experiments = await _experimentRepository.GetBySolutionIdAsync(solutionId);
-            return experiments.Select(MapToDto).ToList();
+            return experiments.Select(x => x.ToDto()).ToList();
         }
 
         public async Task<ExperimentDto> CreateAsync(CreateExperimentDto createExperimentDto)
@@ -44,7 +45,7 @@ namespace MyTodo.Application.Services
 
             _logger.LogInformation("Experiment {ExperimentId} created for solution {SolutionId}", experiment.Id, experiment.SolutionId);
 
-            return MapToDto(experiment);
+            return experiment.ToDto();
         }
 
         public async Task<ExperimentDto?> UpdateAsync(UpdateExperimentDto updateExperimentDto)
@@ -61,7 +62,7 @@ namespace MyTodo.Application.Services
             experiment.LastUpdatedAt = DateTime.UtcNow;
             await _experimentRepository.UpdateAsync(experiment);
 
-            return MapToDto(experiment);
+            return experiment.ToDto();
         }
 
         public async Task<bool> ReorderAsync(int id, ExperimentStatus status, List<int> orderedIds)
@@ -99,21 +100,6 @@ namespace MyTodo.Application.Services
             _logger.LogInformation("Experiment {ExperimentId} deleted", id);
 
             return true;
-        }
-
-        private static ExperimentDto MapToDto(Experiment experiment)
-        {
-            return new ExperimentDto
-            {
-                Id = experiment.Id,
-                SolutionId = experiment.SolutionId,
-                Name = experiment.Name,
-                Description = experiment.Description,
-                Status = experiment.Status,
-                SortOrder = experiment.SortOrder,
-                CreatedAt = experiment.CreatedAt,
-                LastUpdatedAt = experiment.LastUpdatedAt
-            };
         }
     }
 }

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Application.Services.Interfaces;
+using MyTodo.Domain.Entities;
 using MyTodo.Domain.Shared.Enums;
 
 namespace MyTodo.Application.Services
@@ -34,7 +35,34 @@ namespace MyTodo.Application.Services
 
         public async Task ReorderAsync(List<ProblemStatus> orderedStatuses)
         {
-            await _repository.ReorderAsync(orderedStatuses);
+            var existing = await _repository.GetAllAsync();
+
+            var toAdd = new List<ProblemStatusOrder>();
+            var toUpdate = new List<ProblemStatusOrder>();
+
+            for (var index = 0; index < orderedStatuses.Count; index++)
+            {
+                var row = existing.FirstOrDefault(x => x.Status == orderedStatuses[index]);
+                if (row == null)
+                {
+                    toAdd.Add(new ProblemStatusOrder { Status = orderedStatuses[index], SortOrder = index });
+                }
+                else
+                {
+                    row.SortOrder = index;
+                    toUpdate.Add(row);
+                }
+            }
+
+            if (toAdd.Count > 0)
+            {
+                await _repository.AddRangeAsync(toAdd);
+            }
+
+            if (toUpdate.Count > 0)
+            {
+                await _repository.UpdateRangeAsync(toUpdate);
+            }
 
             _logger.LogInformation("Problem status order updated to {OrderedStatuses}", string.Join(",", orderedStatuses));
         }

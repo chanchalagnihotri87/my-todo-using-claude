@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Domain.Entities;
 using MyTodo.Infrastructure.Persistence.DbContext;
@@ -11,13 +10,9 @@ namespace MyTodo.Infrastructure.Persistence.Repositories
         {
         }
 
-        public async Task<List<Solution>> GetByProblemIdAsync(int problemId)
+        public Task<List<Solution>> GetByProblemIdAsync(int problemId)
         {
-            return await _dbSet.AsNoTracking()
-                .Where(x => x.ProblemId == problemId)
-                .OrderBy(x => x.SortOrder)
-                .ThenBy(x => x.Name)
-                .ToListAsync();
+            return GetOrderedAsync(x => x.ProblemId == problemId, x => x.SortOrder, x => x.Name);
         }
     }
 }

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using MyTodo.Application.DTOs;
+using MyTodo.Application.Mappers;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Application.Services.Common;
 using MyTodo.Application.Services.Interfaces;
@@ -25,7 +26,7 @@ namespace MyTodo.Application.Services
         {
             var solutions = await _solutionRepository.GetByProblemIdAsync(problemId);
             var counts = await _objectiveRepository.GetObjectiveCountsBySolutionIdsAsync(solutions.Select(x => x.Id));
-            return solutions.Select(s => MapToDto(s, counts)).ToList();
+            return solutions.Select(s => s.ToDto(counts)).ToList();
         }
 
         public async Task<SolutionDto?> GetByIdAsync(int id)
@@ -37,7 +38,7 @@ namespace MyTodo.Application.Services
             }
 
             var counts = await _objectiveRepository.GetObjectiveCountsBySolutionIdsAsync(new[] { id });
-            return MapToDto(solution, counts);
+            return solution.ToDto(counts);
         }
 
         public async Task<SolutionDto> CreateAsync(CreateSolutionDto createSolutionDto)
@@ -55,7 +56,7 @@ namespace MyTodo.Application.Services
 
             _logger.LogInformation("Solution {SolutionId} created for problem {ProblemId}", solution.Id, solution.ProblemId);
 
-            return MapToDto(solution);
+            return solution.ToDto();
         }
 
         public async Task<bool> ReorderAsync(int id, SolutionStatus status, List<int> orderedIds)
@@ -100,27 +101,6 @@ namespace MyTodo.Application.Services
             }
 
             return anchorFound;
-        }
-
-        private static SolutionDto MapToDto(Solution solution, Dictionary<int, (int Total, int Completed)>? counts = null)
-        {
-            var count = (Total: 0, Completed: 0);
-            counts?.TryGetValue(solution.Id, out count);
-
-            return new SolutionDto
-            {
-                Id = solution.Id,
-                Name = solution.Name,
-                Description = solution.Description,
-                ProblemId = solution.ProblemId,
-                IsTwentyPercent = solution.IsTwentyPercent,
-                SortOrder = solution.SortOrder,
-                Status = solution.Status,
-                CreatedAt = solution.CreatedAt,
-                UpdatedAt = solution.UpdatedAt,
-                TotalObjectivesCount = count.Total,
-                CompletedObjectivesCount = count.Completed
-            };
         }
     }
 }

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using MyTodo.Application.DTOs;
 using MyTodo.Application.Extensions;
+using MyTodo.Application.Mappers;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Application.Services.Interfaces;
 using MyTodo.Domain.Entities;
@@ -22,13 +23,13 @@ namespace MyTodo.Application.Services
         public async Task<List<TodoTaskDto>> GetByObjectiveIdAsync(int objectiveId)
         {
             var tasks = await _todoTaskRepository.GetByObjectiveIdAsync(objectiveId);
-            return tasks.Select(MapToDto).ToList();
+            return tasks.Select(x => x.ToDto()).ToList();
         }
 
         public async Task<List<TodoTaskDto>> GetBySprintIdAsync(int sprintId)
         {
             var tasks = await _todoTaskRepository.GetBySprintIdAsync(sprintId);
-            return tasks.Select(MapToDto).ToList();
+            return tasks.Select(x => x.ToDto()).ToList();
         }
 
         public async Task<TodoTaskDto> CreateAsync(CreateTodoTaskDto createTodoTaskDto)
@@ -45,7 +46,7 @@ namespace MyTodo.Application.Services
 
             _logger.LogInformation("TodoTask {TodoTaskId} created for objective {ObjectiveId}", task.Id, task.ObjectiveId);
 
-            return MapToDto(task);
+            return task.ToDto();
         }
 
         public async Task<TodoTaskDto?> UpdateAsync(UpdateTodoTaskDto updateTodoTaskDto)
@@ -62,7 +63,7 @@ namespace MyTodo.Application.Services
             task.UpdatedAt = DateTime.UtcNow;
             await _todoTaskRepository.UpdateAsync(task);
 
-            return MapToDto(task);
+            return task.ToDto();
         }
 
         public async Task<TodoTaskDto?> UpdateStatusAsync(int id, TodoStatus status)
@@ -77,7 +78,7 @@ namespace MyTodo.Application.Services
             task.UpdatedAt = DateTime.UtcNow;
             await _todoTaskRepository.UpdateAsync(task);
 
-            return MapToDto(task);
+            return task.ToDto();
         }
 
         private void SetStatus(TodoTask task, TodoStatus status)
@@ -119,25 +120,6 @@ namespace MyTodo.Application.Services
             _logger.LogInformation("TodoTask {TodoTaskId} deleted", id);
 
             return true;
-        }
-
-        private static TodoTaskDto MapToDto(TodoTask task)
-        {
-            return new TodoTaskDto
-            {
-                Id = task.Id,
-                ObjectiveId = task.ObjectiveId,
-                Name = task.Name,
-                Status = task.Status,
-                CompletedAt = task.CompletedAt,
-                SprintId = task.SprintId,
-                SprintName = task.Sprint?.Name,
-                ObjectiveText = task.Objective?.Text,
-                TodoId = task.Todo?.Id,
-                TodoDate = task.Todo?.TodoDate,
-                CreatedAt = task.CreatedAt,
-                UpdatedAt = task.UpdatedAt
-            };
         }
     }
 }

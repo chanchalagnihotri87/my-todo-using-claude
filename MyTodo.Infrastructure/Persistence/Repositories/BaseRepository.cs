@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Infrastructure.Persistence.DbContext;
@@ -37,6 +38,12 @@ namespace MyTodo.Infrastructure.Persistence.Repositories
             await _context.SaveChangesAsync();
         }
 
+        public virtual async Task AddRangeAsync(IEnumerable<T> entities)
+        {
+            await _dbSet.AddRangeAsync(entities);
+            await _context.SaveChangesAsync();
+        }
+
         public virtual async Task UpdateAsync(T entity)
         {
             _dbSet.Update(entity);
@@ -53,6 +60,23 @@ namespace MyTodo.Infrastructure.Persistence.Repositories
         {
             _dbSet.Remove(entity);
             await _context.SaveChangesAsync();
+        }
+
+        protected async Task<List<T>> GetOrderedAsync<TKey>(
+            Expression<Func<T, bool>> predicate,
+            Expression<Func<T, int>> sortOrderSelector,
+            Expression<Func<T, TKey>> thenBySelector)
+        {
+            return await _dbSet.AsNoTracking()
+                .Where(predicate)
+                .OrderBy(sortOrderSelector)
+                .ThenBy(thenBySelector)
+                .ToListAsync();
+        }
+
+        protected async Task<int> CountAsync(Expression<Func<T, bool>> predicate)
+        {
+            return await _dbSet.CountAsync(predicate);
         }
     }
 }

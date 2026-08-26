@@ -17,18 +17,14 @@ namespace MyTodo.Infrastructure.Persistence.Repositories
             return await _dbSet.AsNoTracking().OrderBy(x => x.Text).ToListAsync();
         }
 
-        public async Task<List<Objective>> GetBySolutionIdAsync(int solutionId)
+        public Task<List<Objective>> GetBySolutionIdAsync(int solutionId)
         {
-            return await _dbSet.AsNoTracking()
-                .Where(x => x.SolutionId == solutionId)
-                .OrderBy(x => x.SortOrder)
-                .ThenBy(x => x.CreatedAt)
-                .ToListAsync();
+            return GetOrderedAsync(x => x.SolutionId == solutionId, x => x.SortOrder, x => x.CreatedAt);
         }
 
-        public async Task<int> CountBySolutionIdAsync(int solutionId)
+        public Task<int> CountBySolutionIdAsync(int solutionId)
         {
-            return await _dbSet.CountAsync(x => x.SolutionId == solutionId);
+            return CountAsync(x => x.SolutionId == solutionId);
         }
 
         public async Task<Dictionary<int, (int Total, int Completed)>> GetObjectiveCountsBySolutionIdsAsync(IEnumerable<int> solutionIds)

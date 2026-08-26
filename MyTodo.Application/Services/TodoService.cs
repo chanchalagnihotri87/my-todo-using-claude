@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Logging;
 using MyTodo.Application.DTOs;
 using MyTodo.Application.Extensions;
+using MyTodo.Application.Mappers;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Application.Services.Common;
 using MyTodo.Application.Services.Interfaces;
 using MyTodo.Domain.Entities;
-using MyTodo.Domain.Shared.Enums;
 
 namespace MyTodo.Application.Services
 {
@@ -25,7 +25,7 @@ namespace MyTodo.Application.Services
             var existing = await _todoRepository.GetByTodoTaskIdAsync(todoTaskId);
             if (existing != null)
             {
-                return MapToDto(existing);
+                return existing.ToDto();
             }
 
             var todoDate = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -43,7 +43,7 @@ namespace MyTodo.Application.Services
 
             _logger.LogInformation("Todo {TodoId} created for task {TodoTaskId}", todo.Id, todoTaskId);
 
-            return MapToDto(todo);
+            return todo.ToDto();
         }
 
         public async Task<TodoDto?> UpdateDateAsync(int todoId, DateOnly todoDate)
@@ -58,7 +58,7 @@ namespace MyTodo.Application.Services
             todo.UpdatedAt = DateTime.UtcNow;
             await _todoRepository.UpdateAsync(todo);
 
-            return MapToDto(todo);
+            return todo.ToDto();
         }
 
         public async Task<TodoDto?> ToggleUrgentAsync(int todoId)
@@ -73,7 +73,7 @@ namespace MyTodo.Application.Services
             todo.UpdatedAt = DateTime.UtcNow;
             await _todoRepository.UpdateAsync(todo);
 
-            return MapToDto(todo);
+            return todo.ToDto();
         }
 
         public async Task<TodoDto?> ToggleImportantAsync(int todoId)
@@ -88,7 +88,7 @@ namespace MyTodo.Application.Services
             todo.UpdatedAt = DateTime.UtcNow;
             await _todoRepository.UpdateAsync(todo);
 
-            return MapToDto(todo);
+            return todo.ToDto();
         }
 
         public async Task<TodoDto?> ToggleFrogAsync(int todoId)
@@ -120,7 +120,7 @@ namespace MyTodo.Application.Services
             // "only one frog per day" invariant can't be left half-applied by a crash.
             await _todoRepository.UpdateRangeAsync(entitiesToUpdate);
 
-            return MapToDto(todo);
+            return todo.ToDto();
         }
 
         public async Task ReorderAsync(List<int> orderedTodoIds)
@@ -139,35 +139,13 @@ namespace MyTodo.Application.Services
         public async Task<List<TodoDto>> GetTodayAsync()
         {
             var todos = await _todoRepository.GetByDateAsync(DateOnly.FromDateTime(DateTime.UtcNow));
-            return todos.Select(MapToDto).ToList();
+            return todos.Select(x => x.ToDto()).ToList();
         }
 
         public async Task<List<TodoDto>> GetHistoryAsync(int? objectiveId, DateOnly? fromDate, DateOnly? toDate)
         {
             var todos = await _todoRepository.GetHistoryAsync(objectiveId, fromDate, toDate);
-            return todos.Select(MapToDto).ToList();
-        }
-
-        private static TodoDto MapToDto(Todo todo)
-        {
-            return new TodoDto
-            {
-                Id = todo.Id,
-                TodoTaskId = todo.TodoTaskId,
-                TodoTaskName = todo.TodoTask?.Name ?? string.Empty,
-                TaskStatus = todo.TodoTask?.Status ?? TodoStatus.Pending,
-                ObjectiveId = todo.TodoTask?.ObjectiveId ?? 0,
-                ObjectiveText = todo.TodoTask?.Objective?.Text ?? string.Empty,
-                SprintName = todo.TodoTask?.Sprint?.Name,
-                TodoDate = todo.TodoDate,
-                IsUrgent = todo.IsUrgent,
-                IsImportant = todo.IsImportant,
-                IsFrog = todo.IsFrog,
-                SortOrder = todo.SortOrder,
-                CompletedAt = todo.TodoTask?.CompletedAt,
-                CreatedAt = todo.CreatedAt,
-                UpdatedAt = todo.UpdatedAt
-            };
+            return todos.Select(x => x.ToDto()).ToList();
         }
     }
 }

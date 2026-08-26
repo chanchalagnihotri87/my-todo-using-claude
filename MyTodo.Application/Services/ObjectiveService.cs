@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using MyTodo.Application.DTOs;
 using MyTodo.Application.Extensions;
+using MyTodo.Application.Mappers;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Application.Services.Common;
 using MyTodo.Application.Services.Interfaces;
@@ -23,19 +24,19 @@ namespace MyTodo.Application.Services
         public async Task<List<ObjectiveDto>> GetBySolutionIdAsync(int solutionId)
         {
             var objectives = await _objectiveRepository.GetBySolutionIdAsync(solutionId);
-            return objectives.Select(MapToDto).ToList();
+            return objectives.Select(x => x.ToDto()).ToList();
         }
 
         public async Task<List<ObjectiveDto>> GetAllAsync()
         {
             var objectives = await _objectiveRepository.GetAllAsync();
-            return objectives.Select(MapToDto).ToList();
+            return objectives.Select(x => x.ToDto()).ToList();
         }
 
         public async Task<ObjectiveDto?> GetByIdAsync(int id)
         {
             var objective = await _objectiveRepository.GetByIdAsync(id);
-            return objective == null ? null : MapToDto(objective);
+            return objective == null ? null : objective.ToDto();
         }
 
         public async Task<ObjectiveDto> CreateAsync(CreateObjectiveDto createObjectiveDto)
@@ -54,7 +55,7 @@ namespace MyTodo.Application.Services
 
             _logger.LogInformation("Objective {ObjectiveId} created for solution {SolutionId}", objective.Id, objective.SolutionId);
 
-            return MapToDto(objective);
+            return objective.ToDto();
         }
 
         public async Task<ObjectiveDto?> UpdateAsync(UpdateObjectiveDto updateObjectiveDto)
@@ -75,7 +76,7 @@ namespace MyTodo.Application.Services
             objective.CompletedAt = updateObjectiveDto.Status == ObjectiveStatus.Completed ? DateTime.UtcNow : null;
             await _objectiveRepository.UpdateAsync(objective);
 
-            return MapToDto(objective);
+            return objective.ToDto();
         }
 
         public async Task<bool> ReorderAsync(int id, ObjectiveStatus status, List<int> orderedIds)
@@ -131,21 +132,6 @@ namespace MyTodo.Application.Services
             _logger.LogInformation("Objective {ObjectiveId} deleted", id);
 
             return true;
-        }
-
-        private static ObjectiveDto MapToDto(Objective objective)
-        {
-            return new ObjectiveDto
-            {
-                Id = objective.Id,
-                SolutionId = objective.SolutionId,
-                Text = objective.Text,
-                Status = objective.Status,
-                IsTwentyPercent = objective.IsTwentyPercent,
-                CompletedAt = objective.CompletedAt,
-                SortOrder = objective.SortOrder,
-                CreatedAt = objective.CreatedAt
-            };
         }
     }
 }
