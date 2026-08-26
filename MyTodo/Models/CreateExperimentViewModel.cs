@@ -4,7 +4,7 @@ namespace MyTodo.Models
 {
     public class CreateExperimentViewModel
     {
-        [Required]
+        [Range(1, int.MaxValue, ErrorMessage = "A valid Solution must be selected.")]
         public int SolutionId { get; set; }
 
         [Required]

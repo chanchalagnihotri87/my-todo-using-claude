@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using MyTodo.Application.DTOs;
+using MyTodo.Application.Extensions;
 using MyTodo.Application.Services.Interfaces;
 using MyTodo.Domain.Shared.Enums;
 using MyTodo.Extensions;
@@ -23,9 +24,8 @@ namespace MyTodo.Controllers
         public async Task<IActionResult> Index(int problemId)
         {
             var problem = await _problemService.GetByIdAsync(problemId);
-            if (problem == null)
+            if (_logger.LogIfNotFound(problem, "Problem", problemId, "when loading solutions index"))
             {
-                _logger.LogWarning("Problem {ProblemId} not found when loading solutions index", problemId);
                 return NotFound();
             }
 
@@ -38,9 +38,8 @@ namespace MyTodo.Controllers
         public async Task<IActionResult> Details(int id)
         {
             var solution = await _solutionService.GetByIdAsync(id);
-            if (solution == null)
+            if (_logger.LogIfNotFound(solution, "Solution", id, "when loading details"))
             {
-                _logger.LogWarning("Solution {SolutionId} not found when loading details", id);
                 return NotFound();
             }
 
@@ -50,9 +49,8 @@ namespace MyTodo.Controllers
         public async Task<IActionResult> Create(int problemId)
         {
             var problem = await _problemService.GetByIdAsync(problemId);
-            if (problem == null)
+            if (_logger.LogIfNotFound(problem, "Problem", problemId, "when loading create solution page"))
             {
-                _logger.LogWarning("Problem {ProblemId} not found when loading create solution page", problemId);
                 return NotFound();
             }
 
@@ -66,9 +64,8 @@ namespace MyTodo.Controllers
         public async Task<IActionResult> Create(CreateSolutionViewModel model)
         {
             var problem = await _problemService.GetByIdAsync(model.ProblemId);
-            if (problem == null)
+            if (_logger.LogIfNotFound(problem, "Problem", model.ProblemId, "when creating solution"))
             {
-                _logger.LogWarning("Problem {ProblemId} not found when creating solution", model.ProblemId);
                 return NotFound();
             }
 
@@ -96,6 +93,12 @@ namespace MyTodo.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Reorder([FromBody] ReorderSolutionsRequest request)
         {
+            if (!ModelState.IsValid)
+            {
+                _logger.LogWarning("Invalid model state when reordering solution {SolutionId}", request.Id);
+                return BadRequest();
+            }
+
             if (!_logger.TryParseOrLogWarning<SolutionStatus>(request.Status, $"reordering solution {request.Id}", out var status))
             {
                 return BadRequest();
@@ -116,6 +119,12 @@ namespace MyTodo.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ReorderFocus([FromBody] ReorderFocusRequest request)
         {
+            if (!ModelState.IsValid)
+            {
+                _logger.LogWarning("Invalid model state when reordering focus for solution {SolutionId}", request.Id);
+                return BadRequest();
+            }
+
             var updated = await _solutionService.ReorderTwentyPercentAsync(request.Id, request.IsTwentyPercent, request.OrderedIds);
             if (!updated)
             {

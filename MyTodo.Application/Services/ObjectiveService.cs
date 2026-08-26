@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using MyTodo.Application.DTOs;
+using MyTodo.Application.Extensions;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Application.Services.Common;
 using MyTodo.Application.Services.Interfaces;
@@ -59,9 +60,8 @@ namespace MyTodo.Application.Services
         public async Task<ObjectiveDto?> UpdateAsync(UpdateObjectiveDto updateObjectiveDto)
         {
             var objective = await _objectiveRepository.GetByIdAsync(updateObjectiveDto.Id);
-            if (objective == null)
+            if (_logger.LogIfNotFound(objective, "Objective", updateObjectiveDto.Id, "for update"))
             {
-                _logger.LogWarning("Objective {ObjectiveId} not found for update", updateObjectiveDto.Id);
                 return null;
             }
 
@@ -121,9 +121,8 @@ namespace MyTodo.Application.Services
         public async Task<bool> DeleteAsync(int id)
         {
             var objective = await _objectiveRepository.GetByIdAsync(id);
-            if (objective == null)
+            if (_logger.LogIfNotFound(objective, "Objective", id, "for delete"))
             {
-                _logger.LogWarning("Objective {ObjectiveId} not found for delete", id);
                 return false;
             }
 

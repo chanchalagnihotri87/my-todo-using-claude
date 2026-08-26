@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using MyTodo.Application.DTOs;
+using MyTodo.Application.Extensions;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Application.Services.Common;
 using MyTodo.Application.Services.Interfaces;
@@ -49,9 +50,8 @@ namespace MyTodo.Application.Services
         public async Task<ExperimentDto?> UpdateAsync(UpdateExperimentDto updateExperimentDto)
         {
             var experiment = await _experimentRepository.GetByIdAsync(updateExperimentDto.Id);
-            if (experiment == null)
+            if (_logger.LogIfNotFound(experiment, "Experiment", updateExperimentDto.Id, "for update"))
             {
-                _logger.LogWarning("Experiment {ExperimentId} not found for update", updateExperimentDto.Id);
                 return null;
             }
 
@@ -89,9 +89,8 @@ namespace MyTodo.Application.Services
         public async Task<bool> DeleteAsync(int id)
         {
             var experiment = await _experimentRepository.GetByIdAsync(id);
-            if (experiment == null)
+            if (_logger.LogIfNotFound(experiment, "Experiment", id, "for delete"))
             {
-                _logger.LogWarning("Experiment {ExperimentId} not found for delete", id);
                 return false;
             }
 

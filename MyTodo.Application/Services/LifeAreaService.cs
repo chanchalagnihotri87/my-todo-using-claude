@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using MyTodo.Application.DTOs;
+using MyTodo.Application.Extensions;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Application.Services.Interfaces;
 using MyTodo.Domain.Entities;
@@ -48,9 +49,8 @@ namespace MyTodo.Application.Services
         public async Task<LifeAreaDto?> UpdateAsync(UpdateLifeAreaDto updateLifeAreaDto)
         {
             var lifeArea = await _lifeAreaRepository.GetByIdAsync(updateLifeAreaDto.Id);
-            if (lifeArea == null)
+            if (_logger.LogIfNotFound(lifeArea, "LifeArea", updateLifeAreaDto.Id, "for update"))
             {
-                _logger.LogWarning("LifeArea {LifeAreaId} not found for update", updateLifeAreaDto.Id);
                 return null;
             }
 
@@ -66,9 +66,8 @@ namespace MyTodo.Application.Services
         public async Task<bool> DeleteAsync(int id)
         {
             var lifeArea = await _lifeAreaRepository.GetByIdAsync(id);
-            if (lifeArea == null)
+            if (_logger.LogIfNotFound(lifeArea, "LifeArea", id, "for delete"))
             {
-                _logger.LogWarning("LifeArea {LifeAreaId} not found for delete", id);
                 return false;
             }
 

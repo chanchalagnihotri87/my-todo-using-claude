@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using MyTodo.Application.DTOs;
+using MyTodo.Application.Extensions;
 using MyTodo.Application.Services.Interfaces;
 using MyTodo.Models;
 
@@ -51,9 +52,8 @@ namespace MyTodo.Controllers
         public async Task<IActionResult> Edit(int id)
         {
             var lifeArea = await _lifeAreaService.GetByIdAsync(id);
-            if (lifeArea == null)
+            if (_logger.LogIfNotFound(lifeArea, "Life area", id, "when loading edit page"))
             {
-                _logger.LogWarning("Life area {LifeAreaId} not found when loading edit page", id);
                 return NotFound();
             }
 
@@ -84,9 +84,8 @@ namespace MyTodo.Controllers
             };
 
             var updated = await _lifeAreaService.UpdateAsync(updateLifeAreaDto);
-            if (updated == null)
+            if (_logger.LogIfNotFound(updated, "Life area", model.Id, "when editing"))
             {
-                _logger.LogWarning("Life area {LifeAreaId} not found when editing", model.Id);
                 return NotFound();
             }
 

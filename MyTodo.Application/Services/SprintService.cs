@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using MyTodo.Application.DTOs;
+using MyTodo.Application.Extensions;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Application.Services.Interfaces;
 using MyTodo.Domain.Entities;
@@ -56,9 +57,8 @@ namespace MyTodo.Application.Services
         public async Task<SprintDto?> UpdateAsync(UpdateSprintDto updateSprintDto)
         {
             var sprint = await _sprintRepository.GetByIdAsync(updateSprintDto.Id);
-            if (sprint == null)
+            if (_logger.LogIfNotFound(sprint, "Sprint", updateSprintDto.Id, "for update"))
             {
-                _logger.LogWarning("Sprint {SprintId} not found for update", updateSprintDto.Id);
                 return null;
             }
 
@@ -75,9 +75,8 @@ namespace MyTodo.Application.Services
         public async Task<bool> DeleteAsync(int id)
         {
             var sprint = await _sprintRepository.GetByIdAsync(id);
-            if (sprint == null)
+            if (_logger.LogIfNotFound(sprint, "Sprint", id, "for delete"))
             {
-                _logger.LogWarning("Sprint {SprintId} not found for delete", id);
                 return false;
             }
 

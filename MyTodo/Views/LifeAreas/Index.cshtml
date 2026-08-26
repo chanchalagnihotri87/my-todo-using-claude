@@ -29,7 +29,7 @@ else
                             <li><a class="dropdown-item" asp-action="Edit" asp-route-id="@lifeArea.Id">Edit</a></li>
                             <li>
                                 <form asp-action="Delete" asp-route-id="@lifeArea.Id" method="post"
-                                      onsubmit="return confirm('Delete &quot;@lifeArea.Name&quot;? This cannot be undone.');">
+                                      onsubmit="return confirm('Delete &quot;@lifeArea.Name&quot;? This will also permanently delete all of its Problems, Solutions, Objectives, Tasks, and Todos. This cannot be undone.');">
                                     <button type="submit" class="dropdown-item text-danger">Delete</button>
                                 </form>
                             </li>

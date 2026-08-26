@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using MyTodo.Application.DTOs;
+using MyTodo.Application.Extensions;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Application.Services.Interfaces;
 using MyTodo.Domain.Entities;
@@ -50,9 +51,8 @@ namespace MyTodo.Application.Services
         public async Task<ProblemDto?> UpdateAsync(UpdateProblemDto updateProblemDto)
         {
             var problem = await _problemRepository.GetByIdAsync(updateProblemDto.Id);
-            if (problem == null)
+            if (_logger.LogIfNotFound(problem, "Problem", updateProblemDto.Id, "for update"))
             {
-                _logger.LogWarning("Problem {ProblemId} not found for update", updateProblemDto.Id);
                 return null;
             }
 
@@ -71,9 +71,8 @@ namespace MyTodo.Application.Services
         public async Task<ProblemDto?> UpdateStatusAsync(int id, ProblemStatus status)
         {
             var problem = await _problemRepository.GetByIdAsync(id);
-            if (problem == null)
+            if (_logger.LogIfNotFound(problem, "Problem", id, "for status update"))
             {
-                _logger.LogWarning("Problem {ProblemId} not found for status update", id);
                 return null;
             }
 
@@ -90,9 +89,8 @@ namespace MyTodo.Application.Services
         public async Task<ProblemDto?> ToggleUrgentAsync(int id)
         {
             var problem = await _problemRepository.GetByIdAsync(id);
-            if (problem == null)
+            if (_logger.LogIfNotFound(problem, "Problem", id, "for urgent toggle"))
             {
-                _logger.LogWarning("Problem {ProblemId} not found for urgent toggle", id);
                 return null;
             }
 
@@ -107,9 +105,8 @@ namespace MyTodo.Application.Services
         public async Task<ProblemDto?> ToggleImportantAsync(int id)
         {
             var problem = await _problemRepository.GetByIdAsync(id);
-            if (problem == null)
+            if (_logger.LogIfNotFound(problem, "Problem", id, "for important toggle"))
             {
-                _logger.LogWarning("Problem {ProblemId} not found for important toggle", id);
                 return null;
             }
 
@@ -124,9 +121,8 @@ namespace MyTodo.Application.Services
         public async Task<bool> DeleteAsync(int id)
         {
             var problem = await _problemRepository.GetByIdAsync(id);
-            if (problem == null)
+            if (_logger.LogIfNotFound(problem, "Problem", id, "for delete"))
             {
-                _logger.LogWarning("Problem {ProblemId} not found for delete", id);
                 return false;
             }
 

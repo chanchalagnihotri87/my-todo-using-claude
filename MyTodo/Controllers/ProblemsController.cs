@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using MyTodo.Application.DTOs;
+using MyTodo.Application.Extensions;
 using MyTodo.Application.Services.Interfaces;
 using MyTodo.Domain.Shared.Enums;
 using MyTodo.Extensions;
@@ -25,9 +26,8 @@ namespace MyTodo.Controllers
         public async Task<IActionResult> Index(int lifeAreaId)
         {
             var lifeArea = await _lifeAreaService.GetByIdAsync(lifeAreaId);
-            if (lifeArea == null)
+            if (_logger.LogIfNotFound(lifeArea, "Life area", lifeAreaId, "when loading problems index"))
             {
-                _logger.LogWarning("Life area {LifeAreaId} not found when loading problems index", lifeAreaId);
                 return NotFound();
             }
 
@@ -41,9 +41,8 @@ namespace MyTodo.Controllers
         public async Task<IActionResult> Create(int lifeAreaId)
         {
             var lifeArea = await _lifeAreaService.GetByIdAsync(lifeAreaId);
-            if (lifeArea == null)
+            if (_logger.LogIfNotFound(lifeArea, "Life area", lifeAreaId, "when loading create problem page"))
             {
-                _logger.LogWarning("Life area {LifeAreaId} not found when loading create problem page", lifeAreaId);
                 return NotFound();
             }
 
@@ -57,9 +56,8 @@ namespace MyTodo.Controllers
         public async Task<IActionResult> Create(CreateProblemViewModel model)
         {
             var lifeArea = await _lifeAreaService.GetByIdAsync(model.LifeAreaId);
-            if (lifeArea == null)
+            if (_logger.LogIfNotFound(lifeArea, "Life area", model.LifeAreaId, "when creating problem"))
             {
-                _logger.LogWarning("Life area {LifeAreaId} not found when creating problem", model.LifeAreaId);
                 return NotFound();
             }
 
@@ -108,9 +106,8 @@ namespace MyTodo.Controllers
             };
 
             var updated = await _problemService.UpdateAsync(updateProblemDto);
-            if (updated == null)
+            if (_logger.LogIfNotFound(updated, "Problem", request.Id, "when editing"))
             {
-                _logger.LogWarning("Problem {ProblemId} not found when editing", request.Id);
                 return NotFound();
             }
 
@@ -137,15 +134,20 @@ namespace MyTodo.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateStatus([FromBody] UpdateProblemStatusRequest request)
         {
+            if (!ModelState.IsValid)
+            {
+                _logger.LogWarning("Invalid model state when updating problem {ProblemId} status", request.Id);
+                return BadRequest();
+            }
+
             if (!_logger.TryParseOrLogWarning<ProblemStatus>(request.Status, $"updating problem {request.Id} status", out var status))
             {
                 return BadRequest();
             }
 
             var updated = await _problemService.UpdateStatusAsync(request.Id, status);
-            if (updated == null)
+            if (_logger.LogIfNotFound(updated, "Problem", request.Id, $"when updating status to {status}"))
             {
-                _logger.LogWarning("Problem {ProblemId} not found when updating status to {Status}", request.Id, status);
                 return NotFound();
             }
 
@@ -157,6 +159,12 @@ namespace MyTodo.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ReorderLists([FromBody] ReorderListsRequest request)
         {
+            if (!ModelState.IsValid)
+            {
+                _logger.LogWarning("Invalid model state when reordering problem lists");
+                return BadRequest();
+            }
+
             var statuses = new List<ProblemStatus>();
             foreach (var value in request.OrderedStatuses)
             {
@@ -176,10 +184,15 @@ namespace MyTodo.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ToggleUrgent([FromBody] ToggleProblemTagRequest request)
         {
-            var updated = await _problemService.ToggleUrgentAsync(request.Id);
-            if (updated == null)
+            if (!ModelState.IsValid)
             {
-                _logger.LogWarning("Problem {ProblemId} not found when toggling urgent", request.Id);
+                _logger.LogWarning("Invalid model state when toggling urgent for problem {ProblemId}", request.Id);
+                return BadRequest();
+            }
+
+            var updated = await _problemService.ToggleUrgentAsync(request.Id);
+            if (_logger.LogIfNotFound(updated, "Problem", request.Id, "when toggling urgent"))
+            {
                 return NotFound();
             }
 
@@ -191,10 +204,15 @@ namespace MyTodo.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ToggleImportant([FromBody] ToggleProblemTagRequest request)
         {
-            var updated = await _problemService.ToggleImportantAsync(request.Id);
-            if (updated == null)
+            if (!ModelState.IsValid)
             {
-                _logger.LogWarning("Problem {ProblemId} not found when toggling important", request.Id);
+                _logger.LogWarning("Invalid model state when toggling important for problem {ProblemId}", request.Id);
+                return BadRequest();
+            }
+
+            var updated = await _problemService.ToggleImportantAsync(request.Id);
+            if (_logger.LogIfNotFound(updated, "Problem", request.Id, "when toggling important"))
+            {
                 return NotFound();
             }
 

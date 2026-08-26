@@ -4,7 +4,7 @@ namespace MyTodo.Models
 {
     public class CreateTodoTaskViewModel
     {
-        [Required]
+        [Range(1, int.MaxValue, ErrorMessage = "A valid Objective must be selected.")]
         public int ObjectiveId { get; set; }
 
         [Required]

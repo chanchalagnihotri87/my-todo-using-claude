@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using MyTodo.Application.DTOs;
+using MyTodo.Application.Extensions;
 using MyTodo.Application.Services.Interfaces;
 using MyTodo.Domain.Shared.Enums;
 using MyTodo.Extensions;
@@ -23,9 +24,8 @@ namespace MyTodo.Controllers
         public async Task<IActionResult> Index(int solutionId)
         {
             var solution = await _solutionService.GetByIdAsync(solutionId);
-            if (solution == null)
+            if (_logger.LogIfNotFound(solution, "Solution", solutionId, "when loading experiments index"))
             {
-                _logger.LogWarning("Solution {SolutionId} not found when loading experiments index", solutionId);
                 return NotFound();
             }
 
@@ -82,9 +82,8 @@ namespace MyTodo.Controllers
             };
 
             var updated = await _experimentService.UpdateAsync(updateExperimentDto);
-            if (updated == null)
+            if (_logger.LogIfNotFound(updated, "Experiment", request.Id, "when editing"))
             {
-                _logger.LogWarning("Experiment {ExperimentId} not found when editing", request.Id);
                 return NotFound();
             }
 
@@ -96,6 +95,12 @@ namespace MyTodo.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Reorder([FromBody] ReorderExperimentsRequest request)
         {
+            if (!ModelState.IsValid)
+            {
+                _logger.LogWarning("Invalid model state when reordering experiment {ExperimentId}", request.Id);
+                return BadRequest();
+            }
+
             if (!_logger.TryParseOrLogWarning<ExperimentStatus>(request.Status, $"reordering experiment {request.Id}", out var status))
             {
                 return BadRequest();

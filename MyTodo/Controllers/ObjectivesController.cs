@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using MyTodo.Application.DTOs;
+using MyTodo.Application.Extensions;
 using MyTodo.Application.Services.Interfaces;
 using MyTodo.Domain.Shared.Enums;
 using MyTodo.Extensions;
@@ -23,9 +24,8 @@ namespace MyTodo.Controllers
         public async Task<IActionResult> Index(int solutionId)
         {
             var solution = await _solutionService.GetByIdAsync(solutionId);
-            if (solution == null)
+            if (_logger.LogIfNotFound(solution, "Solution", solutionId, "when loading objectives index"))
             {
-                _logger.LogWarning("Solution {SolutionId} not found when loading objectives index", solutionId);
                 return NotFound();
             }
 
@@ -80,9 +80,8 @@ namespace MyTodo.Controllers
             };
 
             var updated = await _objectiveService.UpdateAsync(updateObjectiveDto);
-            if (updated == null)
+            if (_logger.LogIfNotFound(updated, "Objective", request.Id, "when editing"))
             {
-                _logger.LogWarning("Objective {ObjectiveId} not found when editing", request.Id);
                 return NotFound();
             }
 
@@ -94,6 +93,12 @@ namespace MyTodo.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Reorder([FromBody] ReorderObjectivesRequest request)
         {
+            if (!ModelState.IsValid)
+            {
+                _logger.LogWarning("Invalid model state when reordering objective {ObjectiveId}", request.Id);
+                return BadRequest();
+            }
+
             if (!_logger.TryParseOrLogWarning<ObjectiveStatus>(request.Status, $"reordering objective {request.Id}", out var status))
             {
                 return BadRequest();
@@ -114,6 +119,12 @@ namespace MyTodo.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ReorderFocus([FromBody] ReorderObjectivesFocusRequest request)
         {
+            if (!ModelState.IsValid)
+            {
+                _logger.LogWarning("Invalid model state when reordering focus for objective {ObjectiveId}", request.Id);
+                return BadRequest();
+            }
+
             var updated = await _objectiveService.ReorderFocusAsync(request.Id, request.IsTwentyPercent, request.OrderedIds);
             if (!updated)
             {

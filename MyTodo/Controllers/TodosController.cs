@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
+using MyTodo.Application.Extensions;
 using MyTodo.Application.Services.Interfaces;
 using MyTodo.Models;
 
@@ -49,10 +50,15 @@ namespace MyTodo.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ToggleUrgent([FromBody] ToggleTodoTagRequest request)
         {
-            var updated = await _todoService.ToggleUrgentAsync(request.Id);
-            if (updated == null)
+            if (!ModelState.IsValid)
             {
-                _logger.LogWarning("Todo {TodoId} not found when toggling urgent", request.Id);
+                _logger.LogWarning("Invalid model state when toggling urgent for todo {TodoId}", request.Id);
+                return BadRequest();
+            }
+
+            var updated = await _todoService.ToggleUrgentAsync(request.Id);
+            if (_logger.LogIfNotFound(updated, "Todo", request.Id, "when toggling urgent"))
+            {
                 return NotFound();
             }
 
@@ -64,10 +70,15 @@ namespace MyTodo.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ToggleImportant([FromBody] ToggleTodoTagRequest request)
         {
-            var updated = await _todoService.ToggleImportantAsync(request.Id);
-            if (updated == null)
+            if (!ModelState.IsValid)
             {
-                _logger.LogWarning("Todo {TodoId} not found when toggling important", request.Id);
+                _logger.LogWarning("Invalid model state when toggling important for todo {TodoId}", request.Id);
+                return BadRequest();
+            }
+
+            var updated = await _todoService.ToggleImportantAsync(request.Id);
+            if (_logger.LogIfNotFound(updated, "Todo", request.Id, "when toggling important"))
+            {
                 return NotFound();
             }
 
@@ -79,10 +90,15 @@ namespace MyTodo.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ToggleFrog([FromBody] ToggleTodoTagRequest request)
         {
-            var updated = await _todoService.ToggleFrogAsync(request.Id);
-            if (updated == null)
+            if (!ModelState.IsValid)
             {
-                _logger.LogWarning("Todo {TodoId} not found when toggling frog", request.Id);
+                _logger.LogWarning("Invalid model state when toggling frog for todo {TodoId}", request.Id);
+                return BadRequest();
+            }
+
+            var updated = await _todoService.ToggleFrogAsync(request.Id);
+            if (_logger.LogIfNotFound(updated, "Todo", request.Id, "when toggling frog"))
+            {
                 return NotFound();
             }
 
@@ -94,6 +110,12 @@ namespace MyTodo.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Reorder([FromBody] ReorderTodosRequest request)
         {
+            if (!ModelState.IsValid)
+            {
+                _logger.LogWarning("Invalid model state when reordering todos");
+                return BadRequest();
+            }
+
             await _todoService.ReorderAsync(request.OrderedIds);
             _logger.LogInformation("Reordered {Count} todos", request.OrderedIds.Count);
             return Ok();

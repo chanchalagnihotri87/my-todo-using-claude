@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using MyTodo.Application.DTOs;
+using MyTodo.Application.Extensions;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Application.Services.Interfaces;
 using MyTodo.Domain.Entities;
@@ -50,9 +51,8 @@ namespace MyTodo.Application.Services
         public async Task<TodoTaskDto?> UpdateAsync(UpdateTodoTaskDto updateTodoTaskDto)
         {
             var task = await _todoTaskRepository.GetByIdAsync(updateTodoTaskDto.Id);
-            if (task == null)
+            if (_logger.LogIfNotFound(task, "TodoTask", updateTodoTaskDto.Id, "for update"))
             {
-                _logger.LogWarning("TodoTask {TodoTaskId} not found for update", updateTodoTaskDto.Id);
                 return null;
             }
 
@@ -68,9 +68,8 @@ namespace MyTodo.Application.Services
         public async Task<TodoTaskDto?> UpdateStatusAsync(int id, TodoStatus status)
         {
             var task = await _todoTaskRepository.GetByIdAsync(id);
-            if (task == null)
+            if (_logger.LogIfNotFound(task, "TodoTask", id, "for status update"))
             {
-                _logger.LogWarning("TodoTask {TodoTaskId} not found for status update", id);
                 return null;
             }
 
@@ -95,9 +94,8 @@ namespace MyTodo.Application.Services
         public async Task<bool> UpdateSprintAsync(int id, int? sprintId)
         {
             var task = await _todoTaskRepository.GetByIdAsync(id);
-            if (task == null)
+            if (_logger.LogIfNotFound(task, "TodoTask", id, "for sprint update"))
             {
-                _logger.LogWarning("TodoTask {TodoTaskId} not found for sprint update", id);
                 return false;
             }
 
@@ -111,9 +109,8 @@ namespace MyTodo.Application.Services
         public async Task<bool> DeleteAsync(int id)
         {
             var task = await _todoTaskRepository.GetByIdAsync(id);
-            if (task == null)
+            if (_logger.LogIfNotFound(task, "TodoTask", id, "for delete"))
             {
-                _logger.LogWarning("TodoTask {TodoTaskId} not found for delete", id);
                 return false;
             }
 

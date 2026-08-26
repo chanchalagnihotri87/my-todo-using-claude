@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using MyTodo.Application.DTOs;
+using MyTodo.Application.Extensions;
 using MyTodo.Application.Services.Interfaces;
 using MyTodo.Models;
 
@@ -25,9 +26,8 @@ namespace MyTodo.Controllers
         public async Task<IActionResult> Index(int objectiveId)
         {
             var objective = await _objectiveService.GetByIdAsync(objectiveId);
-            if (objective == null)
+            if (_logger.LogIfNotFound(objective, "Objective", objectiveId, "when loading tasks index"))
             {
-                _logger.LogWarning("Objective {ObjectiveId} not found when loading tasks index", objectiveId);
                 return NotFound();
             }
 
@@ -80,9 +80,8 @@ namespace MyTodo.Controllers
             };
 
             var updated = await _todoTaskService.UpdateAsync(updateTodoTaskDto);
-            if (updated == null)
+            if (_logger.LogIfNotFound(updated, "Task", request.Id, "when editing"))
             {
-                _logger.LogWarning("Task {TaskId} not found when editing", request.Id);
                 return NotFound();
             }
 
@@ -94,10 +93,15 @@ namespace MyTodo.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateStatus([FromBody] UpdateTodoTaskStatusRequest request)
         {
-            var updated = await _todoTaskService.UpdateStatusAsync(request.Id, request.Status);
-            if (updated == null)
+            if (!ModelState.IsValid)
             {
-                _logger.LogWarning("Task {TaskId} not found when updating status to {Status}", request.Id, request.Status);
+                _logger.LogWarning("Invalid model state when updating task {TaskId} status", request.Id);
+                return BadRequest();
+            }
+
+            var updated = await _todoTaskService.UpdateStatusAsync(request.Id, request.Status);
+            if (_logger.LogIfNotFound(updated, "Task", request.Id, $"when updating status to {request.Status}"))
+            {
                 return NotFound();
             }
 
@@ -109,6 +113,12 @@ namespace MyTodo.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateSprint([FromBody] UpdateTaskSprintRequest request)
         {
+            if (!ModelState.IsValid)
+            {
+                _logger.LogWarning("Invalid model state when updating task {TaskId} sprint", request.Id);
+                return BadRequest();
+            }
+
             var updated = await _todoTaskService.UpdateSprintAsync(request.Id, request.SprintId);
             if (!updated)
             {
@@ -124,6 +134,12 @@ namespace MyTodo.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddToTodo([FromBody] AddToTodoRequest request)
         {
+            if (!ModelState.IsValid)
+            {
+                _logger.LogWarning("Invalid model state when adding task {TaskId} to todo", request.Id);
+                return BadRequest();
+            }
+
             var todo = await _todoService.AddToTodoAsync(request.Id);
             _logger.LogInformation("Added task {TaskId} to todo", request.Id);
             return Ok(todo);
@@ -133,10 +149,15 @@ namespace MyTodo.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateTodoDate([FromBody] UpdateTodoDateRequest request)
         {
-            var updated = await _todoService.UpdateDateAsync(request.Id, request.TodoDate);
-            if (updated == null)
+            if (!ModelState.IsValid)
             {
-                _logger.LogWarning("Todo {TodoId} not found when updating date to {TodoDate}", request.Id, request.TodoDate);
+                _logger.LogWarning("Invalid model state when updating todo {TodoId} date", request.Id);
+                return BadRequest();
+            }
+
+            var updated = await _todoService.UpdateDateAsync(request.Id, request.TodoDate);
+            if (_logger.LogIfNotFound(updated, "Todo", request.Id, $"when updating date to {request.TodoDate}"))
+            {
                 return NotFound();
             }
 

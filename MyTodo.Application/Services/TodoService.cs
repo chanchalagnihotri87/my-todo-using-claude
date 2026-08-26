@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using MyTodo.Application.DTOs;
+using MyTodo.Application.Extensions;
 using MyTodo.Application.Repositories.Interfaces;
 using MyTodo.Application.Services.Common;
 using MyTodo.Application.Services.Interfaces;
@@ -48,9 +49,8 @@ namespace MyTodo.Application.Services
         public async Task<TodoDto?> UpdateDateAsync(int todoId, DateOnly todoDate)
         {
             var todo = await _todoRepository.GetByIdAsync(todoId);
-            if (todo == null)
+            if (_logger.LogIfNotFound(todo, "Todo", todoId, "for date update"))
             {
-                _logger.LogWarning("Todo {TodoId} not found for date update", todoId);
                 return null;
             }
 
@@ -64,9 +64,8 @@ namespace MyTodo.Application.Services
         public async Task<TodoDto?> ToggleUrgentAsync(int todoId)
         {
             var todo = await _todoRepository.GetByIdAsync(todoId);
-            if (todo == null)
+            if (_logger.LogIfNotFound(todo, "Todo", todoId, "for urgent toggle"))
             {
-                _logger.LogWarning("Todo {TodoId} not found for urgent toggle", todoId);
                 return null;
             }
 
@@ -80,9 +79,8 @@ namespace MyTodo.Application.Services
         public async Task<TodoDto?> ToggleImportantAsync(int todoId)
         {
             var todo = await _todoRepository.GetByIdAsync(todoId);
-            if (todo == null)
+            if (_logger.LogIfNotFound(todo, "Todo", todoId, "for important toggle"))
             {
-                _logger.LogWarning("Todo {TodoId} not found for important toggle", todoId);
                 return null;
             }
 
@@ -96,13 +94,14 @@ namespace MyTodo.Application.Services
         public async Task<TodoDto?> ToggleFrogAsync(int todoId)
         {
             var todo = await _todoRepository.GetByIdAsync(todoId);
-            if (todo == null)
+            if (_logger.LogIfNotFound(todo, "Todo", todoId, "for frog toggle"))
             {
-                _logger.LogWarning("Todo {TodoId} not found for frog toggle", todoId);
                 return null;
             }
 
             var newValue = !todo.IsFrog;
+            var entitiesToUpdate = new List<Todo> { todo };
+
             if (newValue)
             {
                 var existingFrog = await _todoRepository.GetFrogByDateAsync(todo.TodoDate);
@@ -110,13 +109,16 @@ namespace MyTodo.Application.Services
                 {
                     existingFrog.IsFrog = false;
                     existingFrog.UpdatedAt = DateTime.UtcNow;
-                    await _todoRepository.UpdateAsync(existingFrog);
+                    entitiesToUpdate.Add(existingFrog);
                 }
             }
 
             todo.IsFrog = newValue;
             todo.UpdatedAt = DateTime.UtcNow;
-            await _todoRepository.UpdateAsync(todo);
+
+            // Both updates must commit in the same SaveChangesAsync call so the
+            // "only one frog per day" invariant can't be left half-applied by a crash.
+            await _todoRepository.UpdateRangeAsync(entitiesToUpdate);
 
             return MapToDto(todo);
         }

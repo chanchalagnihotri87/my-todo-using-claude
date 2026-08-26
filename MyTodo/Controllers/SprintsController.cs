@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using MyTodo.Application.DTOs;
+using MyTodo.Application.Extensions;
 using MyTodo.Application.Services.Interfaces;
 using MyTodo.Models;
 
@@ -41,9 +42,8 @@ namespace MyTodo.Controllers
         public async Task<IActionResult> Details(int id)
         {
             var sprint = await _sprintService.GetByIdAsync(id);
-            if (sprint == null)
+            if (_logger.LogIfNotFound(sprint, "Sprint", id, "when loading details"))
             {
-                _logger.LogWarning("Sprint {SprintId} not found when loading details", id);
                 return NotFound();
             }
 
@@ -96,9 +96,8 @@ namespace MyTodo.Controllers
             };
 
             var updated = await _sprintService.UpdateAsync(updateSprintDto);
-            if (updated == null)
+            if (_logger.LogIfNotFound(updated, "Sprint", request.Id, "when editing"))
             {
-                _logger.LogWarning("Sprint {SprintId} not found when editing", request.Id);
                 return NotFound();
             }
 
